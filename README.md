@@ -7,7 +7,8 @@ tüm DevOps sürecini uçtan uca öğrenmek için sıfırdan inşa ediliyor.
 
 ## Durum
 
-🚧 Yapım aşamasında — Aşama 0: Hazırlık
+✅ Aşama 0: Hazırlık tamamlandı (WSL2 + Ubuntu, Git, SSH, VS Code)
+🚧 Aşama 1: Linux ve Git temelleri
 
 ## Planlanan teknolojiler
 
