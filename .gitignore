@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.env
+
+# Editor
+.vscode/
+.idea/
+
+# Sistem
+.DS_Store
+*.log
+
+# Gizli bilgiler
+secrets.yaml
+*.key# Python
+__pycache__/
+*.pyc
+venv/
+.env
+
+# Editor
+.vscode/
+.idea/
+
+# Sistem
+.DS_Store
+*.log
+
+# Gizli bilgiler
+secrets.yaml
+*.key
