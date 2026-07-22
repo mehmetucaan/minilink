@@ -1,14 +1,17 @@
 import secrets
 import string
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.database import Base, engine, get_db
+from app.models import Link
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MiniLink")
-
-# Gecici depolama: kod -> {url, tiklama}
-links = {}
 
 ALFABE = string.ascii_letters + string.digits
 
@@ -27,34 +30,42 @@ def health():
 
 
 @app.get("/")
-def root():
-    return {"message": "MiniLink calisiyor", "toplam_link": len(links)}
+def root(db: Session = Depends(get_db)):
+    toplam = db.query(Link).count()
+    return {"message": "MiniLink calisiyor", "toplam_link": toplam}
 
 
 @app.post("/shorten")
-def kisalt(istek: LinkIstegi):
+def kisalt(istek: LinkIstegi, db: Session = Depends(get_db)):
     if not istek.url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="URL http:// veya https:// ile baslamali")
 
     kod = kod_uret()
-    while kod in links:
+    while db.query(Link).filter(Link.kod == kod).first():
         kod = kod_uret()
 
-    links[kod] = {"url": istek.url, "tiklama": 0}
+    yeni = Link(kod=kod, url=istek.url)
+    db.add(yeni)
+    db.commit()
+
     return {"kod": kod, "kisa_url": f"http://localhost:8000/{kod}"}
 
 
 @app.get("/stats/{kod}")
-def istatistik(kod: str):
-    if kod not in links:
+def istatistik(kod: str, db: Session = Depends(get_db)):
+    link = db.query(Link).filter(Link.kod == kod).first()
+    if not link:
         raise HTTPException(status_code=404, detail="Kod bulunamadi")
-    return {"kod": kod, **links[kod]}
+    return {"kod": link.kod, "url": link.url, "tiklama": link.tiklama}
 
 
 @app.get("/{kod}")
-def yonlendir(kod: str):
-    if kod not in links:
+def yonlendir(kod: str, db: Session = Depends(get_db)):
+    link = db.query(Link).filter(Link.kod == kod).first()
+    if not link:
         raise HTTPException(status_code=404, detail="Kod bulunamadi")
 
-    links[kod]["tiklama"] += 1
-    return RedirectResponse(url=links[kod]["url"], status_code=307)
+    link.tiklama += 1
+    db.commit()
+
+    return RedirectResponse(url=link.url, status_code=307)

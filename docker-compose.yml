@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: minilink-db
+    environment:
+      POSTGRES_USER: minilink
+      POSTGRES_PASSWORD: minilink123
+      POSTGRES_DB: minilink
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minilink"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: minilink-app
+    environment:
+      DATABASE_URL: postgresql+psycopg://minilink:minilink123@db:5432/minilink
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
