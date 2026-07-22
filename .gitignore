@@ -31,3 +31,4 @@ venv/
 # Gizli bilgiler
 secrets.yaml
 *.key
+*.db
