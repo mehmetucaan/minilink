@@ -28,7 +28,7 @@ saklandığı için konteynerler silinse bile kaybolmaz.
 Gereksinim: Docker ve Docker Compose.
 
 ```bash
-git clone git@github.com:KULLANICI_ADIN/minilink.git
+git clone git@github.com:mehmetucaan/minilink.git
 cd minilink
 docker compose up -d
 ```
