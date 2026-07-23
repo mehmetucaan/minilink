@@ -1,5 +1,7 @@
 # MiniLink
 
+![CI](https://github.com/mehmetucaan/minilink/actions/workflows/ci.yml/badge.svg)
+
 Kubernetes tabanlı bir URL kısaltma servisi.
 
 Bu proje, bir uygulamanın yazılmasından yayına alınmasına kadar geçen tüm
@@ -92,8 +94,8 @@ minilink/
 - [x] Aşama 0 — Ortam hazırlığı (WSL2, Git, SSH)
 - [x] Aşama 1 — Linux, Git ve ağ temelleri
 - [x] Aşama 2 — Uygulama, testler, Docker, PostgreSQL
-- [ ] Aşama 3 — Kubernetes (kind, Deployment, Service, PVC)
-- [ ] Aşama 4 — CI/CD (GitHub Actions)
+- [x] Aşama 3 — Kubernetes (kind, Deployment, Service, PVC)
+- [x] Aşama 4 — CI/CD (GitHub Actions)
 - [ ] Aşama 5 — İzleme (Prometheus + Grafana)
 - [ ] Aşama 6 — Dokümantasyon ve demo
 
