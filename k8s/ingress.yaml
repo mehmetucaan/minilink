@@ -1,0 +1,17 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: minilink-ingress
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: minilink.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: minilink
+                port:
+                  number: 8000
