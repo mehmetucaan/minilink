@@ -1,105 +1,122 @@
+git switch -c docs/readme-final
+cat > README.md << 'MERHABA'
 # MiniLink
 
 ![CI](https://github.com/mehmetucaan/minilink/actions/workflows/ci.yml/badge.svg)
 
-Kubernetes tabanlı bir URL kısaltma servisi.
+Kubernetes uzerinde calisan, uctan uca otomatiklestirilmis bir URL kisaltma servisi.
 
-Bu proje, bir uygulamanın yazılmasından yayına alınmasına kadar geçen tüm
-DevOps sürecini uçtan uca öğrenmek için sıfırdan inşa ediliyor.
+Bu proje bir uygulamanin yazilmasindan yayina alinmasina kadar gecen tum DevOps
+surecini kapsar: konteynerlestirme, orkestrasyon, CI/CD ve izleme.
 
 ## Ne yapar?
 
-Uzun bir URL gönderirsin, kısa bir kod alırsın. Kısa koda gidildiğinde
-orijinal adrese yönlendirir ve tıklanma sayısını tutar. Veriler PostgreSQL'de
-saklandığı için konteynerler silinse bile kaybolmaz.
+Uzun bir URL gonderirsin, kisa bir kod alirsin. Kisa koda gidildiginde orijinal
+adrese yonlendirir ve tiklanma sayisini tutar. Veriler PostgreSQL'de saklandigi
+icin pod'lar veya konteynerler silinse bile kaybolmaz.
+
+## Mimari
+
+Sistemin akis semasi ve CI/CD hatti icin [docs/mimari.md](docs/mimari.md) dosyasina bakin.
+
+Dis trafik Ingress uzerinden gelir, Service iki uygulama pod'u arasinda dagitir,
+pod'lar PostgreSQL'e Service adiyla baglanir, veriler PersistentVolume'de kalicidir.
+Prometheus pod'lardan metrik toplar, Grafana gorsellastirir.
 
 ## Teknolojiler
 
-| Katman | Araç |
+| Katman | Arac |
 |---|---|
 | Uygulama | Python 3.12, FastAPI |
-| Veritabanı | PostgreSQL 16 |
+| Veritabani | PostgreSQL 16 |
 | Test | pytest |
-| Konteyner | Docker, Docker Compose |
-| Orkestrasyon | Kubernetes (planlanan) |
-| CI/CD | GitHub Actions (planlanan) |
-| İzleme | Prometheus + Grafana (planlanan) |
+| Konteyner | Docker |
+| Orkestrasyon | Kubernetes (kind) |
+| Paket yonetimi | Helm |
+| CI/CD | GitHub Actions, ghcr.io |
+| Izleme | Prometheus, Grafana |
 
-## Nasıl çalıştırılır?
+## Izleme
 
-Gereksinim: Docker ve Docker Compose.
+Uygulama /metrics ucundan Prometheus formatinda metrik yayinlar. Grafana uzerinde
+istek orani ve toplam istek sayisi canli izlenir.
 
-```bash
-git clone git@github.com:mehmetucaan/minilink.git
-cd minilink
-docker compose up -d
-```
+![Grafana Dashboard](docs/images/grafana-dashboard.png)
 
-Uygulama `http://localhost:8000` adresinde çalışır.
-İnteraktif API dokümantasyonu: `http://localhost:8000/docs`
+![Istek Orani](docs/images/grafana-istek-orani.png)
 
-Kapatmak için:
+## Yerelde calistirma (Docker Compose)
 
-```bash
-docker compose down
-```
+    git clone git@github.com:mehmetucaan/minilink.git
+    cd minilink
+    docker compose up -d
 
-## API uç noktaları
+Uygulama: http://localhost:8000
+API dokumantasyonu: http://localhost:8000/docs
 
-| Metot | Yol | Açıklama |
+Kapatmak icin: docker compose down
+
+## Kubernetes'e kurulum
+
+    kind create cluster --name minilink --config k8s/kind-config.yaml
+
+    docker build -t minilink:1.1 .
+    kind load docker-image minilink:1.1 --name minilink
+
+    kubectl create secret generic minilink-secret \
+      --from-literal=POSTGRES_USER=minilink \
+      --from-literal=POSTGRES_PASSWORD=minilink123 \
+      --from-literal=POSTGRES_DB=minilink
+
+    kubectl apply -f k8s/postgres.yaml
+    kubectl apply -f k8s/app.yaml
+    kubectl apply -f k8s/ingress.yaml
+
+## API uc noktalari
+
+| Metot | Yol | Aciklama |
 |---|---|---|
-| GET | `/health` | Servis durumu |
-| GET | `/` | Karşılama + toplam link sayısı |
-| POST | `/shorten` | Yeni kısa link oluşturur |
-| GET | `/stats/{kod}` | Link istatistikleri |
-| GET | `/{kod}` | Orijinal adrese yönlendirir (307) |
+| GET | /health | Servis durumu |
+| GET | / | Karsilama + toplam link |
+| POST | /shorten | Yeni kisa link |
+| GET | /stats/{kod} | Link istatistikleri |
+| GET | /{kod} | Yonlendirme (307) |
+| GET | /metrics | Prometheus metrikleri |
 
-### Örnek kullanım
+Ornek:
 
-```bash
-curl -X POST http://localhost:8000/shorten \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://github.com"}'
-```
-
-Cevap:
-
-```json
-{"kod": "aB3xY9", "kisa_url": "http://localhost:8000/aB3xY9"}
-```
+    curl -X POST http://localhost:8000/shorten \
+      -H "Content-Type: application/json" \
+      -d '{"url": "https://github.com"}'
 
 ## Testler
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-pytest -v
-```
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install -r requirements.txt
+    pytest -v
 
-## Proje yapısı
-minilink/
-├── app/
-│ ├── main.py # API uç noktaları
-│ ├── database.py # veritabanı bağlantısı
-│ ├── models.py # tablo tanımı
-│ └── tests/ # pytest testleri
-├── docs/
-│ └── gunluk.md # öğrenme notları
-├── Dockerfile # uygulama imajı
-├── docker-compose.yml # uygulama + veritabanı
-└── requirements.txt # Python bağımlılıkları
-## Yol haritası
+## Proje yapisi
 
-- [x] Aşama 0 — Ortam hazırlığı (WSL2, Git, SSH)
-- [x] Aşama 1 — Linux, Git ve ağ temelleri
-- [x] Aşama 2 — Uygulama, testler, Docker, PostgreSQL
-- [x] Aşama 3 — Kubernetes (kind, Deployment, Service, PVC)
-- [x] Aşama 4 — CI/CD (GitHub Actions)
-- [ ] Aşama 5 — İzleme (Prometheus + Grafana)
-- [ ] Aşama 6 — Dokümantasyon ve demo
+    minilink/
+    |- app/                  FastAPI uygulamasi ve testler
+    |- k8s/                  Kubernetes manifest dosyalari
+    |- docs/                 Mimari, gunluk, gorseller
+    |- .github/workflows/    CI/CD pipeline
+    |- Dockerfile
+    |- docker-compose.yml
+
+## Yol haritasi
+
+- [x] Asama 1 - Linux, Git, ag temelleri
+- [x] Asama 2 - Uygulama, testler, Docker, PostgreSQL
+- [x] Asama 3 - Kubernetes (Deployment, Service, PVC, Ingress)
+- [x] Asama 4 - CI/CD (GitHub Actions)
+- [x] Asama 5 - Izleme (Prometheus, Grafana)
+- [ ] Sonraki: Helm chart, ArgoCD (GitOps), Terraform
 
 ## Notlar
 
-Bu proje bir öğrenme projesidir. Geliştirme sürecindeki notlar ve
-karşılaşılan sorunların çözümleri `docs/gunluk.md` dosyasında tutuluyor.
+Bir ogrenme projesidir. Gelistirme surecindeki notlar ve karsilasilan sorunlarin
+cozumleri [docs/gunluk.md](docs/gunluk.md) dosyasinda tutulur.
+MERHABA
