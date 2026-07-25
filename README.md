@@ -1,5 +1,3 @@
-git switch -c docs/readme-final
-cat > README.md << 'MERHABA'
 # MiniLink
 
 ![CI](https://github.com/mehmetucaan/minilink/actions/workflows/ci.yml/badge.svg)
