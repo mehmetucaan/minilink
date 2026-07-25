@@ -1,6 +1,6 @@
 import secrets
 import string
-
+from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
@@ -12,7 +12,7 @@ from app.models import Link
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MiniLink")
-
+Instrumentator().instrument(app).expose(app)
 ALFABE = string.ascii_letters + string.digits
 
 
